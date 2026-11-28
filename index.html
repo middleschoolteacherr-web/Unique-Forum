@@ -127,12 +127,12 @@ canvas { position: fixed; inset: 0; display: block; }
 
   function makePlanet(x, y) {
     const diff = Math.min(genIdx, 45) / 45;
-    const r = rand(26, 40) - diff * 9;
-    const spin = (rand(1.7, 2.3) + diff * 1.3) * (Math.random() < 0.5 ? -1 : 1);
+    const r = rand(30, 44) - diff * 6;
+    const spin = (rand(1.3, 1.8) + diff * 0.9) * (Math.random() < 0.5 ? -1 : 1);
     const p = { x, y, r, spin, col: pick(COLORS), ring: Math.random() < 0.3, rock: null, visited: false, craters: [] };
     for (let i = 0; i < 3; i++) p.craters.push({ a: rand(0, 6.28), d: rand(0.2, 0.6), s: rand(0.12, 0.22) });
-    if (genIdx > 3 && Math.random() < 0.12 + diff * 0.45) {
-      p.rock = { a: rand(0, 6.28), w: -Math.sign(spin) * rand(1.0, 1.6) };
+    if (genIdx > 6 && Math.random() < 0.08 + diff * 0.3) {
+      p.rock = { a: rand(0, 6.28), w: -Math.sign(spin) * rand(0.7, 1.1) };
     }
     genIdx++;
     return p;
@@ -143,7 +143,7 @@ canvas { position: fixed; inset: 0; display: block; }
     const margin = 70;
     let x, tries = 0;
     do { x = rand(margin, Math.max(margin + 1, W - margin)); tries++; } while (Math.abs(x - last.x) < 70 && tries < 12);
-    const y = last.y - rand(185, 250);
+    const y = last.y - rand(170, 225);
     const p = makePlanet(x, y);
     planets.push(p);
     if (Math.random() < 0.65) {
@@ -186,7 +186,7 @@ canvas { position: fixed; inset: 0; display: block; }
   function launch() {
     const p = player.p;
     const diff = Math.min(genIdx, 45) / 45;
-    const v = 560 + diff * 140;
+    const v = 540 + diff * 100;
     const s = Math.sign(p.spin);
     player.vx = s * -Math.sin(player.a) * v;
     player.vy = s * Math.cos(player.a) * v;
@@ -243,15 +243,15 @@ canvas { position: fixed; inset: 0; display: block; }
         for (const p of planets) {
           if (p === player.from) continue;
           const dx = p.x - player.x, dy = p.y - player.y, d = Math.hypot(dx, dy);
-          if (d < p.r * 3.2 && d > 1) {
-            const acc = Math.min(900, 1.1e6 / (d * d));
+          if (d < p.r * 4 && d > 1) {
+            const acc = Math.min(1300, 1.6e6 / (d * d));
             player.vx += dx / d * acc * dt; player.vy += dy / d * acc * dt;
           }
         }
         player.x += player.vx * dt; player.y += player.vy * dt;
         for (const p of planets) {
           if (p === player.from) continue;
-          if (Math.hypot(p.x - player.x, p.y - player.y) <= ORB(p) + 3) { capture(p); break; }
+          if (Math.hypot(p.x - player.x, p.y - player.y) <= ORB(p) + 10) { capture(p); break; }
         }
         const sy = player.y - camY;
         if (player.mode === 'fly' && (player.x < -24 || player.x > W + 24 || sy > H + 24 || sy < -80 || flyTime > 2.4)) die();
@@ -260,11 +260,11 @@ canvas { position: fixed; inset: 0; display: block; }
       for (const p of planets) {
         if (!p.rock) continue;
         const rx = p.x + Math.cos(p.rock.a) * ORB(p), ry = p.y + Math.sin(p.rock.a) * ORB(p);
-        if (Math.hypot(rx - player.x, ry - player.y) < 12) { die(); break; }
+        if (Math.hypot(rx - player.x, ry - player.y) < 9) { die(); break; }
       }
       // gems
       for (const g of gems) {
-        if (!g.got && Math.hypot(g.x - player.x, g.y - player.y) < 22) {
+        if (!g.got && Math.hypot(g.x - player.x, g.y - player.y) < 28) {
           g.got = true; score += 2; ui.score.textContent = score;
           burst(g.x, g.y, '#ffe7a3', 16, 200);
           tone(1180, 0.08, 'square', 0.08); setTimeout(() => tone(1560, 0.12, 'square', 0.07), 60);
@@ -383,6 +383,14 @@ canvas { position: fixed; inset: 0; display: block; }
       ctx.strokeStyle = `rgba(255,231,163,${t * 0.7})`;
       ctx.lineWidth = t * 6; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(trail[i - 1].x, trail[i - 1].y + oy); ctx.lineTo(trail[i].x, trail[i].y + oy); ctx.stroke();
+    }
+    if (state === 'play' && player.mode === 'orbit') {
+      const s = Math.sign(player.p.spin), ax = s * -Math.sin(player.a), ay = s * Math.cos(player.a);
+      const sx = player.x, sy = player.y + oy;
+      const ag = ctx.createLinearGradient(sx, sy, sx + ax * 90, sy + ay * 90);
+      ag.addColorStop(0, 'rgba(255,231,163,.55)'); ag.addColorStop(1, 'rgba(255,231,163,0)');
+      ctx.save(); ctx.strokeStyle = ag; ctx.lineWidth = 2; ctx.setLineDash([4, 6]);
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + ax * 90, sy + ay * 90); ctx.stroke(); ctx.restore();
     }
     if (state === 'play' || state === 'menu') {
       ctx.fillStyle = '#fffaf0'; ctx.shadowColor = '#ffe7a3'; ctx.shadowBlur = 18;
